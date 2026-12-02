@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Review Ready: a partner test conversation checked against Apple Messages for Business Experience Review rules.">
+<title>Review Ready</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one product screen. Header with two tabs; test run = phone transcript beside an accordion of checks; pipeline = one table. Single light theme, matching Linq's site. */
+:root {
+  --bg: #FAFAF7;
+  --surface: #FDFDFB;
+  --beige: #E9E6DE;
+  --beige-2: #F3F1EB;
+  --line: #DEDAD0;
+  --line-soft: #ECE9E1;
+  --ink: #171528;
+  --text: #202A28;
+  --soft: #59635D;
+  --muted: #6B736F;
+  --accent: #0969CF;
+  --bubble: #E9E9EB;
+  --fix: #A3410B;
+  --fix-bg: #FBE8DA;
+  --pass: #1D6642;
+  --pass-bg: #E2EEE6;
+  --wait: #5B4A9E;
+  --wait-bg: #ECE8F6;
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--text); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.5; letter-spacing: 0.1px; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; min-width: 0; }
+.brand h1 { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: -0.7px; color: var(--ink); margin: 0; }
+.crumb { color: var(--soft); font-size: 14px; }
+.tabs { display: flex; gap: 4px; background: var(--beige); padding: 4px; border-radius: 999px; }
+.tab { border: 0; background: transparent; color: var(--soft); padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.tab[aria-selected="true"] { background: var(--ink); color: #FAFAF7; }
+.note { color: var(--muted); font-size: 13px; margin: 10px 0 18px; }
+
+/* test run layout */
+.run { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+
+/* phone */
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 36px; padding: 14px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.phone-head { text-align: center; padding: 6px 0 12px; border-bottom: 1px solid var(--line-soft); }
+.avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--ink); color: #FAFAF7; display: grid; place-items: center; margin: 0 auto 4px; font-family: var(--display); font-size: 18px; }
+.phone-head b { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
+.phone-head span { font-size: 12px; color: var(--muted); }
+.thread { display: flex; flex-direction: column; gap: 8px; padding: 14px 4px 6px; min-height: 520px; }
+.msg { max-width: 82%; padding: 8px 13px; border-radius: 19px; font-size: 14.5px; line-height: 1.35; position: relative; transition: box-shadow .2s, background-color .3s; }
+.msg.in { align-self: flex-end; background: var(--accent); color: #FAFAF7; }
+.msg.out { align-self: flex-start; background: var(--bubble); color: #1C1D1D; }
+.msg.flagged { box-shadow: 0 0 0 2px var(--fix); }
+.msg.flagged.active { box-shadow: 0 0 0 3px var(--fix), 0 0 0 7px var(--fix-bg); }
+.msg.fixed-new { box-shadow: 0 0 0 2px var(--pass); }
+.tagline { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--fix); margin: -3px 0 2px 6px; }
+.tagline.ok { color: var(--pass); }
+.sys { align-self: center; font-size: 12px; color: var(--muted); }
+.none { align-self: flex-start; font-size: 13px; color: var(--muted); font-style: italic; padding: 4px 6px; border-radius: 10px; }
+.none.flagged { box-shadow: 0 0 0 2px var(--fix); }
+.none.flagged.active { box-shadow: 0 0 0 3px var(--fix), 0 0 0 7px var(--fix-bg); }
+.chips { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; max-width: 92%; }
+.chip { border: 1px solid #C9CBD1; background: var(--surface); color: var(--accent); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+.picker { background: var(--surface); border: 1px solid #D6D7DB; border-radius: 14px; overflow: hidden; width: 100%; margin-top: 6px; }
+.picker div { padding: 7px 10px; border-top: 1px solid var(--line-soft); font-size: 13px; }
+.picker div:first-child { border-top: 0; }
+.picker small { display: block; color: var(--muted); font-size: 12px; }
+.rich { align-self: flex-start; width: 78%; border-radius: 16px; overflow: hidden; background: var(--bubble); }
+.rich .img { height: 84px; background: linear-gradient(160deg, #F2C98B 0%, #E9A86B 38%, #6FA8C9 62%, #2F6E94 100%); }
+.rich .cap { padding: 8px 12px; font-size: 13.5px; }
+.rich .cap b { display: block; color: #1C1D1D; font-weight: 600; }
+.rich .cap span { color: var(--muted); font-size: 12px; }
+
+/* checks panel */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 22px; background: var(--beige-2); border-bottom: 1px solid var(--line); }
+.run-name { font-size: 13px; color: var(--muted); margin: 0 0 2px; }
+.score { font-family: var(--display); font-size: 22px; letter-spacing: -0.4px; color: var(--ink); margin: 0; }
+.score .bad { color: var(--fix); }
+.actions { display: flex; gap: 8px; }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: #FAFAF7; border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 500; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:disabled { opacity: .55; cursor: default; }
+.probes { padding: 10px 22px; font-size: 13px; color: var(--soft); border-bottom: 1px solid var(--line-soft); }
+.probes code { font-family: var(--mono); font-size: 12.5px; background: var(--beige-2); padding: 1px 6px; border-radius: 6px; }
+
+.ready { display: none; margin: 16px 22px 4px; padding: 16px 18px; border-radius: 16px; background: var(--pass-bg); color: var(--pass); }
+.ready.show { display: block; }
+.ready b { font-family: var(--display); font-weight: 500; font-size: 18px; display: block; margin-bottom: 6px; color: var(--pass); }
+.ready ol { margin: 0; padding-left: 20px; color: var(--text); font-size: 14px; }
+
+.checks { list-style: none; margin: 0; padding: 6px 0 8px; }
+.check { border-bottom: 1px solid var(--line-soft); }
+.check:last-child { border-bottom: 0; }
+.row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 11px 22px; background: transparent; border: 0; text-align: left; color: var(--text); }
+.row:hover { background: #F7F5F0; }
+.pill { flex: none; min-width: 64px; text-align: center; border-radius: 999px; font-size: 12.5px; font-weight: 600; padding: 3px 10px; }
+.pill.fix { background: var(--fix-bg); color: var(--fix); }
+.pill.pass { background: var(--pass-bg); color: var(--pass); }
+.pill.wait { background: var(--wait-bg); color: var(--wait); }
+.pill.applied { background: #FFF4D6; color: #7A5300; }
+.what { flex: 1; min-width: 0; font-size: 14.5px; }
+.what small { display: block; color: var(--muted); font-size: 12.5px; }
+.code { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.chev { color: var(--muted); font-size: 12px; transition: transform .2s; }
+.row[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.detail { padding: 2px 22px 18px 100px; display: grid; gap: 12px; }
+.detail h3 { font-size: 12px; letter-spacing: 1px; color: var(--muted); margin: 0 0 3px; font-weight: 600; }
+.detail p { margin: 0; font-size: 14px; }
+.detail .apple { color: var(--soft); }
+.detail .btn { justify-self: start; }
+
+/* pipeline */
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+.board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 22px; background: var(--beige-2); border-bottom: 1px solid var(--line); }
+.board-head h2 { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: -0.4px; color: var(--ink); margin: 0; }
+.filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.fbtn { border: 1px solid var(--line); background: var(--surface); color: var(--soft); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.fbtn[aria-pressed="true"] { background: var(--ink); color: #FAFAF7; border-color: var(--ink); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 13px 22px; border-bottom: 1px solid var(--line-soft); font-size: 14.5px; }
+th { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: .4px; }
+tr:last-child td { border-bottom: 0; }
+tr.mine td { background: #F8F6F0; }
+.stage { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; background: var(--beige); color: var(--text); }
+.stage.review { background: var(--wait-bg); color: var(--wait); }
+.stage.live { background: var(--pass-bg); color: var(--pass); }
+.stage.pre { background: var(--fix-bg); color: var(--fix); }
+.stage.ok { background: var(--pass-bg); color: var(--pass); }
+.owner { color: var(--soft); }
+.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; font-size: 14.5px; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 860px) {
+  .run { grid-template-columns: minmax(0, 1fr); }
+  .phone { position: static; max-width: 420px; width: 100%; margin: 0 auto; }
+  .thread { min-height: 0; }
+  .detail { padding-left: 22px; }
+}
+@media (max-width: 520px) {
+  .brand h1 { font-size: 22px; }
+  .row { padding: 11px 16px; gap: 10px; }
+  .code { display: none; }
+  .panel-head, .probes, .board-head { padding-left: 16px; padding-right: 16px; }
+  .detail { padding: 2px 16px 16px; }
+  .ready { margin: 14px 16px 4px; }
+  th, td { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+body { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Review Ready</h1>
+      <span class="crumb">Apple Messages for Business · Sample Brand</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-run" aria-selected="true" aria-controls="view-run">Test run</button>
+      <button class="tab" role="tab" id="tab-pipe" aria-selected="false" aria-controls="view-pipe">Partner pipeline</button>
+    </div>
+  </header>
+  <p class="note">Sample Brand and every number here are sample data.</p>
+
+  <section id="view-run" role="tabpanel" aria-labelledby="tab-run">
+    <div class="run">
+      <div class="phone" aria-label="Test conversation">
+        <div class="phone-head"><div class="avatar" aria-hidden="true">S</div><b>Sample Brand</b><span>Apple Messages for Business · test mode</span></div>
+        <div class="thread" id="thread"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="run-name" id="runName">Test run 3 · 6 minutes ago</p>
+            <p class="score" id="score"></p>
+          </div>
+          <div class="actions">
+            <button class="btn ghost" id="reset" type="button">Reset</button>
+            <button class="btn" id="rerun" type="button">Re-run test</button>
+          </div>
+        </div>
+        <div class="probes">Linq also sent <code>agent</code> <code>help</code> <code>menu</code> as test messages.</div>
+        <div class="ready" id="ready" role="status">
+          <b>Ready for Apple review</b>
+          <ol>
+            <li>Linq’s Partner Experience team reviews tone and flow.</li>
+            <li>You record every flow on a real device.</li>
+            <li>Linq submits the recording to Apple.</li>
+          </ol>
+        </div>
+        <ul class="checks" id="checks"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-pipe" role="tabpanel" aria-labelledby="tab-pipe" hidden>
+    <div class="board">
+      <div class="board-head">
+        <h2>Partners in flight</h2>
+        <div class="filter" role="group" aria-label="Waiting on">
+          <button class="fbtn" type="button" data-f="all" aria-pressed="true">All</button>
+          <button class="fbtn" type="button" data-f="Partner" aria-pressed="false">Waiting on partner</button>
+          <button class="fbtn" type="button" data-f="Linq" aria-pressed="false">Waiting on Linq</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Partner</th><th>Stage</th><th>Days in stage</th><th>Next step</th><th>Owner</th></tr></thead>
+          <tbody id="pipe"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const CHECKS = [
+    { id: 'url', fixable: true, title: 'Link sent as plain text', passTitle: 'Booking link sent as a Rich Link', code: 'bare_url', msg: 'm4',
+      apple: 'Apple’s checklist: send every URL as a Rich Link, not bare text.',
+      change: 'Send the booking link as a Rich Link with an image. It arrives as a preview card instead of “Tap to Load Preview”.' },
+    { id: 'picker', fixable: true, title: 'List Picker with 3 choices', passTitle: '3 choices sent as a Quick Reply', code: 'list_picker_small', msg: 'm2',
+      apple: 'Apple’s checklist: List Pickers with 5 or fewer options should use Quick Reply.',
+      change: 'Send the three stays as a Quick Reply. The customer taps once and the answer lands in the thread.' },
+    { id: 'agent', fixable: true, title: '“agent” got no answer', passTitle: '“agent” reaches a live agent', code: 'no_agent_reply', msg: 'm6',
+      apple: 'Apple’s checklist: “agent”, “help” and “menu” must trigger a response. Apple’s policies also require a live agent during business hours.',
+      change: 'Route “agent” to your live-agent queue. Tell the customer they’re being transferred and how long the wait is.' },
+    { id: 'welcome', title: 'Welcome sent in 1.2 s', sub: 'Limit 5 s', code: 'welcome_time' },
+    { id: 'disclose', title: 'Says it’s automated in the first reply', code: 'bot_disclosure' },
+    { id: 'menu', title: 'Menu: 4 choices plus “Something else”', code: 'triage_menu' },
+    { id: 'typing', title: 'Typing indicator before each message', code: 'typing_indicator' },
+    { id: 'naming', title: 'Says “Apple Messages for Business”', code: 'product_naming' },
+    { id: 'sms', title: 'No SMS wording like “rates may apply”', code: 'sms_wording' },
+    { id: 'privacy', title: 'Privacy Policy sent as a Rich Link', code: 'privacy_link' }
+  ];
+
+  const PIPE = [
+    { name: 'Sample Brand (travel)', mine: true },
+    { name: 'Retail brand', stage: 'Apple review', cls: 'review', days: 4, next: 'Wait for Apple’s notes', owner: 'Linq' },
+    { name: 'Food delivery brand', stage: 'Build', cls: '', days: 9, next: 'Add live-agent handoff', owner: 'Partner' },
+    { name: 'Finance brand', stage: 'Register', cls: '', days: 1, next: 'Link test account to Linq', owner: 'Partner' },
+    { name: 'Productivity app', stage: 'Live', cls: 'live', days: 12, next: '30-day report to Apple', owner: 'Linq' }
+  ];
+
+  let state;
+  const fresh = () => ({ applied: {}, passed: {}, run: 3, open: 'url', filter: 'all' });
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function statusOf(c) {
+    if (!c.fixable) return 'pass';
+    if (state.passed[c.id]) return 'pass';
+    if (state.applied[c.id]) return 'applied';
+    return 'fix';
+  }
+  const fixNo = (c) => CHECKS.filter(x => x.fixable).indexOf(c) + 1;
+  const allPass = () => CHECKS.every(c => statusOf(c) === 'pass');
+
+  function renderThread() {
+    const a = state.applied, open = state.open;
+    const cls = (id, msgId) => {
+      const c = CHECKS.find(x => x.id === id);
+      if (state.passed[id] || a[id]) return '';
+      return ' flagged' + (open === id ? ' active' : '');
+    };
+    const tag = (id) => {
+      const c = CHECKS.find(x => x.id === id);
+      if (state.passed[id]) return '';
+      if (a[id]) return '<span class="tagline ok">Changed · re-run to confirm</span>';
+      return '<span class="tagline">Fix ' + fixNo(c) + '</span>';
+    };
+    let h = '';
+    h += '<p class="msg out">Hi, I’m Sample Brand’s automated assistant. I can help you find and book a stay.</p>';
+    h += '<div class="chips" aria-label="Quick Reply"><span class="chip">Find a stay</span><span class="chip">My booking</span><span class="chip">Change dates</span><span class="chip">Cancel</span><span class="chip">Something else</span></div>';
+    h += '<p class="msg in">something under $200 near the water</p>';
+    if (a.picker || state.passed.picker) {
+      h += '<p class="msg out">Three stays under $200 near the water:</p>';
+      h += '<div class="chips" aria-label="Quick Reply"><span class="chip">The Salty Balcony</span><span class="chip">Pool &amp; Pelicans</span><span class="chip">Steps to the Sand</span></div>';
+    } else {
+      h += '<div class="msg out' + cls('picker') + '" data-check="picker">Three stays under $200 near the water.<div class="picker"><div>The Salty Balcony<small>Destin</small></div><div>Pool &amp; Pelicans<small>Gulf Shores</small></div><div>Steps to the Sand<small>Seaside</small></div></div></div>';
+    }
+    h += tag('picker');
+    h += '<p class="msg in">Steps to the Sand</p>';
+    if (a.url || state.passed.url) {
+      h += '<div class="rich"><div class="img" aria-hidden="true"></div><div class="cap"><b>Steps to the Sand · Book your stay</b><span>9 Boardwalk Ln, Seaside</span></div></div>';
+    } else {
+      h += '<p class="msg out' + cls('url') + '" data-check="url">Book here: https://…/book/steps-to-the-sand</p>';
+    }
+    h += tag('url');
+    h += '<p class="msg in">agent</p>';
+    if (a.agent || state.passed.agent) {
+      h += '<p class="msg out">Connecting you with a person now. The wait is about 2 minutes.</p>';
+      h += '<span class="sys">Live agent joined</span>';
+      h += '<p class="msg out">Hi, I’m with the Sample Brand support team. How can I help with Steps to the Sand?</p>';
+    } else {
+      h += '<p class="none' + cls('agent') + '" data-check="agent">No reply</p>';
+    }
+    h += tag('agent');
+    $('thread').innerHTML = h;
+  }
+
+  function renderChecks() {
+    const pass = CHECKS.filter(c => statusOf(c) === 'pass').length;
+    const left = CHECKS.length - pass;
+    $('runName').textContent = 'Test run ' + state.run + (state.run === 3 ? ' · 6 minutes ago' : ' · just now');
+    $('score').innerHTML = pass + ' of ' + CHECKS.length + ' pass' + (left ? ' · <span class="bad">' + left + ' to fix before recording</span>' : '');
+    $('ready').classList.toggle('show', allPass());
+    $('ready').hidden = false;
+
+    const order = [...CHECKS].sort((x, y) => (statusOf(x) === 'pass') - (statusOf(y) === 'pass'));
+    $('checks').innerHTML = order.map(c => {
+      const st = statusOf(c);
+      const label = st === 'fix' ? 'Fix ' + fixNo(c) : st === 'applied' ? 'Changed' : 'Pass';
+      const pc = st === 'fix' ? 'fix' : st === 'applied' ? 'applied' : 'pass';
+      const canOpen = !!c.fixable;
+      const isOpen = canOpen && state.open === c.id;
+      let row = '<li class="check">';
+      if (canOpen) {
+        row += '<button class="row" type="button" data-open="' + c.id + '" aria-expanded="' + isOpen + '" aria-controls="d-' + c.id + '">';
+      } else {
+        row += '<div class="row">';
+      }
+      row += '<span class="pill ' + pc + '">' + label + '</span>';
+      row += '<span class="what">' + esc(st === 'pass' && c.passTitle ? c.passTitle : c.title) + (c.sub ? '<small>' + esc(c.sub) + '</small>' : '') + '</span>';
+      row += '<span class="code">' + c.code + '</span>';
+      row += canOpen ? '<span class="chev" aria-hidden="true">▶</span></button>' : '</div>';
+      if (canOpen) {
+        row += '<div class="detail" id="d-' + c.id + '"' + (isOpen ? '' : ' hidden') + '>';
+        row += '<div><h3>WHAT APPLE CHECKS</h3><p class="apple">' + esc(c.apple) + '</p></div>';
+        row += '<div><h3>WHAT TO CHANGE</h3><p>' + esc(c.change) + '</p></div>';
+        if (st === 'fix') row += '<button class="btn" type="button" data-apply="' + c.id + '">Apply this change</button>';
+        else if (st === 'applied') row += '<p class="code">Changed in your agent. Re-run the test to confirm.</p>';
+        else row += '<p class="code">Confirmed in test run ' + state.run + '.</p>';
+        row += '</div>';
+      }
+      return row + '</li>';
+    }).join('');
+  }
+
+  function renderPipe() {
+    const ready = allPass();
+    const rows = PIPE.map(p => p.mine ? (ready
+      ? { ...p, stage: 'Tone & flow review', cls: 'ok', days: 0, next: 'Linq reviews tone and flow', owner: 'Linq' }
+      : { ...p, stage: 'Pre-check', cls: 'pre', days: 2, next: 'Fix ' + CHECKS.filter(c => statusOf(c) !== 'pass').length + ' checks', owner: 'Partner' }) : p);
+    $('pipe').innerHTML = rows.filter(r => state.filter === 'all' || r.owner === state.filter).map(r =>
+      '<tr' + (r.mine ? ' class="mine"' : '') + '><td>' + (r.mine ? '<button class="link" type="button" data-goto="run">' + esc(r.name) + '</button>' : esc(r.name)) + '</td>' +
+      '<td><span class="stage ' + r.cls + '">' + esc(r.stage) + '</span></td>' +
+      '<td>' + r.days + '</td><td>' + esc(r.next) + '</td><td class="owner">' + r.owner + '</td></tr>').join('');
+    document.querySelectorAll('.fbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === state.filter)));
+  }
+
+  function render() { renderThread(); renderChecks(); renderPipe(); }
+
+  function show(view) {
+    const run = view === 'run';
+    $('view-run').hidden = !run; $('view-pipe').hidden = run;
+    $('tab-run').setAttribute('aria-selected', String(run));
+    $('tab-pipe').setAttribute('aria-selected', String(!run));
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button, [data-check]');
+    if (!t) return;
+    if (t.dataset.open) { state.open = state.open === t.dataset.open ? null : t.dataset.open; render(); return; }
+    if (t.dataset.check) { state.open = t.dataset.check; render(); return; }
+    if (t.dataset.apply) {
+      state.applied[t.dataset.apply] = true;
+      const next = CHECKS.find(c => c.fixable && statusOf(c) === 'fix');
+      state.open = next ? next.id : t.dataset.apply;
+      render(); return;
+    }
+    if (t.dataset.f) { state.filter = t.dataset.f; renderPipe(); return; }
+    if (t.dataset.goto) { show('run'); return; }
+  });
+
+  $('rerun').addEventListener('click', () => {
+    const b = $('rerun');
+    b.disabled = true; b.textContent = 'Checking…';
+    setTimeout(() => {
+      const changed = Object.keys(state.applied).some(k => !state.passed[k]);
+      Object.keys(state.applied).forEach(k => { state.passed[k] = true; });
+      if (changed) state.run += 1;
+      const next = CHECKS.find(c => c.fixable && statusOf(c) !== 'pass');
+      state.open = next ? next.id : null;
+      b.disabled = false; b.textContent = 'Re-run test';
+      render();
+    }, 900);
+  });
+  $('reset').addEventListener('click', () => { state = fresh(); render(); });
+  $('tab-run').addEventListener('click', () => show('run'));
+  $('tab-pipe').addEventListener('click', () => show('pipe'));
+
+  state = fresh();
+  render();
+})();
+</script>
+</body>
+</html>
